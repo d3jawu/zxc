@@ -4,6 +4,7 @@ import { chat } from "./api";
 import type { ToolName } from "./tools";
 import toolset from "./tools";
 import prompt from "./ui/prompt";
+import { log } from "./ui/output";
 
 export type AgentEvent =
   | { type: "prompt" }
@@ -99,7 +100,7 @@ export default async function* run(): AsyncGenerator<AgentEvent> {
           type: "function" as const,
           function: {
             name: tc.name,
-            arguments: JSON.stringify(JSON.parse(tc.arguments || "{}")),
+            arguments: tc.arguments || "{}",
           },
         })) as OpenAI.ChatCompletionMessageToolCall[];
 
@@ -129,6 +130,7 @@ export default async function* run(): AsyncGenerator<AgentEvent> {
         try {
           parsedArgs = JSON.parse(toolCall.function.arguments);
         } catch (e) {
+          log(`Error: failed to parse tool call arguments for ${toolCall.function.name}:\n${toolCall.function.arguments}`);
           pushHistory({
             role: "tool",
             tool_call_id: toolCall.id,
