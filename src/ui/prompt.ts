@@ -108,6 +108,58 @@ async function switchModel(): Promise<void> {
   );
 }
 
+async function deleteModel(): Promise<void> {
+  if (config.models.length === 0) {
+    log("No models configured.");
+    return;
+  }
+  const current = config.activeModel;
+  let index: number;
+  try {
+    index = await select({
+      message: "Select a model to delete",
+      choices: config.models.map((m, i) => ({
+        name: `${m.model} (${m.baseUrl})${m.trusted ? " (trusted)" : " (untrusted)"}${i === current ? " (active)" : ""}`,
+        value: i,
+      })),
+      theme: selectTheme,
+    });
+  } catch {
+    return;
+  }
+  const target = config.models[index]!;
+  let confirmed: boolean;
+  try {
+    confirmed = await confirm({
+      message: `Delete ${target.model} (${target.baseUrl})?`,
+      default: false,
+      theme: selectTheme,
+    });
+  } catch {
+    return;
+  }
+  if (!confirmed) {
+    return;
+  }
+  const wasActive = index === current;
+  config.models.splice(index, 1);
+  setConfig("models", config.models);
+  if (wasActive) {
+    if (config.models.length === 0) {
+      setModel(0);
+    } else {
+      const next = config.models[Math.min(index, config.models.length - 1)]!;
+      setModel(Math.min(index, config.models.length - 1));
+      log(
+        `Model set to ${colors.blue(next.model)} (${next.trusted ? colors.green("trusted") : colors.yellow("untrusted")}).`,
+      );
+    }
+  } else if (index < current) {
+    setModel(current - 1);
+  }
+  log(`Model ${colors.blue(target.model)} deleted.`);
+}
+
 export default async function prompt(): Promise<string | null> {
   section();
   const contextString = "--";
@@ -132,8 +184,10 @@ export default async function prompt(): Promise<string | null> {
       if (command === "/model") {
         if (args[0] === "add") {
           await addModel();
+        } else if (args[0] === "delete") {
+          await deleteModel();
         } else if (args.length > 0) {
-          log("Usage: /model or /model add");
+          log("Usage: /model or /model add or /model delete");
         } else {
           await switchModel();
         }
