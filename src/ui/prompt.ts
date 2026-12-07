@@ -47,7 +47,7 @@ export async function addModel(): Promise<void> {
       throw new Error(`${res.status} ${res.statusText}`);
     }
     const data = (await res.json()) as { data: { id: string }[] };
-    models = data.data.map((m) => m.id);
+    models = data.data.map((m) => m.id).sort();
   } catch (e) {
     log(`Failed to fetch models: ${e}`);
     return;
